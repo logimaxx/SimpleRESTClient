@@ -257,6 +257,71 @@
             gap: 10px;
         }
 
+        .attachment-info {
+            background: #e7f3ff;
+            border: 2px solid #2196F3;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .attachment-info-title {
+            font-weight: 600;
+            color: #1976D2;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .attachment-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .attachment-detail-item {
+            display: flex;
+            gap: 10px;
+        }
+
+        .attachment-detail-label {
+            font-weight: 600;
+            color: #333;
+            min-width: 120px;
+        }
+
+        .attachment-detail-value {
+            color: #666;
+            word-break: break-all;
+        }
+
+        .download-link {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .download-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        .binary-notice {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            padding: 15px;
+            color: #856404;
+            font-style: italic;
+        }
+
         .status-badge {
             display: inline-block;
             padding: 4px 12px;
@@ -394,6 +459,13 @@
                     <div class="response-headers-list" id="responseHeaders"></div>
                 </div>
 
+                <div class="response-container" id="attachmentContainer" style="display: none;">
+                    <div class="response-container-title">
+                        <span>📎 Attachment</span>
+                    </div>
+                    <div id="attachmentInfo"></div>
+                </div>
+
                 <div class="response-container">
                     <div class="response-container-title">
                         <span>📦 Response Body</span>
@@ -415,6 +487,10 @@
         const statusText = document.getElementById('statusText');
         const statusBadge = document.getElementById('statusBadge');
         const statusTextDescription = document.getElementById('statusTextDescription');
+        const attachmentContainer = document.getElementById('attachmentContainer');
+        const attachmentInfo = document.getElementById('attachmentInfo');
+        const urlInput = document.getElementById('url');
+        let isUpdatingURLProgrammatically = false;
 
         // Show/hide body field based on method
         methodSelect.addEventListener('change', function() {
@@ -428,6 +504,198 @@
 
         // Initialize body visibility
         methodSelect.dispatchEvent(new Event('change'));
+
+        // Function to update URL with query parameters
+        function updateURLWithQueryParams() {
+            const baseUrl = urlInput.value.trim();
+            if (!baseUrl) {
+                return;
+            }
+
+            // Build query parameters
+            const queryParams = {};
+            document.querySelectorAll('#queryParams .key-value-item').forEach(item => {
+                const key = item.querySelector('.param-key').value.trim();
+                const value = item.querySelector('.param-value').value.trim();
+                if (key) {
+                    queryParams[key] = value;
+                }
+            });
+
+            // Remove existing query string from base URL
+            const urlWithoutQuery = baseUrl.split('?')[0];
+
+            // Build new URL with query parameters
+            const queryString = new URLSearchParams(queryParams).toString();
+            const newUrl = queryString ? `${urlWithoutQuery}?${queryString}` : urlWithoutQuery;
+
+            // Update URL input (only if it changed to avoid cursor jumping)
+            if (urlInput.value !== newUrl) {
+                isUpdatingURLProgrammatically = true;
+                urlInput.value = newUrl;
+                // Use setTimeout to reset flag after event handlers run
+                setTimeout(() => {
+                    isUpdatingURLProgrammatically = false;
+                }, 0);
+            }
+        }
+
+        // Add event listeners to existing query parameter inputs
+        function attachQueryParamListeners() {
+            document.querySelectorAll('#queryParams .param-key, #queryParams .param-value').forEach(input => {
+                input.addEventListener('input', updateURLWithQueryParams);
+                input.addEventListener('change', updateURLWithQueryParams);
+            });
+        }
+
+        // Function to extract query parameters from URL and populate form
+        function extractQueryParamsFromURL(url) {
+            // Skip if URL is being updated programmatically
+            if (isUpdatingURLProgrammatically) {
+                return;
+            }
+            
+            const trimmedUrl = url.trim();
+            if (!trimmedUrl) {
+                // Clear query params if URL is empty
+                const queryParamsContainer = document.getElementById('queryParams');
+                queryParamsContainer.innerHTML = `
+                    <div class="key-value-item">
+                        <input type="text" placeholder="Key" class="param-key">
+                        <input type="text" placeholder="Value" class="param-value">
+                        <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'queryParams')">Remove</button>
+                    </div>
+                `;
+                attachQueryParamListeners();
+                return;
+            }
+            
+            if (!trimmedUrl.includes('?')) {
+                // No query string, clear params but keep one empty row
+                const queryParamsContainer = document.getElementById('queryParams');
+                const existingParams = queryParamsContainer.querySelectorAll('.key-value-item');
+                let hasNonEmptyParams = false;
+                existingParams.forEach(item => {
+                    const key = item.querySelector('.param-key')?.value.trim();
+                    const value = item.querySelector('.param-value')?.value.trim();
+                    if (key || value) {
+                        hasNonEmptyParams = true;
+                    }
+                });
+                
+                // Only clear if there were params, otherwise leave as is
+                if (hasNonEmptyParams) {
+                    queryParamsContainer.innerHTML = `
+                        <div class="key-value-item">
+                            <input type="text" placeholder="Key" class="param-key">
+                            <input type="text" placeholder="Value" class="param-value">
+                            <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'queryParams')">Remove</button>
+                        </div>
+                    `;
+                    attachQueryParamListeners();
+                }
+                return;
+            }
+            
+            try {
+                // Try to parse as full URL first
+                let urlObj;
+                let searchString = '';
+                
+                try {
+                    urlObj = new URL(trimmedUrl);
+                    searchString = urlObj.search;
+                } catch (e) {
+                    // If URL parsing fails, try to extract query string manually
+                    // This handles cases like "example.com?param=value" without protocol
+                    const queryIndex = trimmedUrl.indexOf('?');
+                    if (queryIndex !== -1) {
+                        searchString = trimmedUrl.substring(queryIndex);
+                    } else {
+                        return;
+                    }
+                }
+                
+                const params = new URLSearchParams(searchString);
+                
+                // Clear existing query params
+                const queryParamsContainer = document.getElementById('queryParams');
+                queryParamsContainer.innerHTML = '';
+                
+                // Add params from URL
+                params.forEach((value, key) => {
+                    const item = document.createElement('div');
+                    item.className = 'key-value-item';
+                    
+                    const keyInput = document.createElement('input');
+                    keyInput.type = 'text';
+                    keyInput.placeholder = 'Key';
+                    keyInput.className = 'param-key';
+                    keyInput.value = key;
+                    
+                    const valueInput = document.createElement('input');
+                    valueInput.type = 'text';
+                    valueInput.placeholder = 'Value';
+                    valueInput.className = 'param-value';
+                    valueInput.value = value;
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'btn btn-danger btn-small';
+                    removeBtn.textContent = 'Remove';
+                    removeBtn.onclick = function() { removeKeyValue(this, 'queryParams'); };
+                    
+                    item.appendChild(keyInput);
+                    item.appendChild(valueInput);
+                    item.appendChild(removeBtn);
+                    queryParamsContainer.appendChild(item);
+                });
+                
+                // Always add one empty row for adding new params
+                const item = document.createElement('div');
+                item.className = 'key-value-item';
+                
+                const keyInput = document.createElement('input');
+                keyInput.type = 'text';
+                keyInput.placeholder = 'Key';
+                keyInput.className = 'param-key';
+                
+                const valueInput = document.createElement('input');
+                valueInput.type = 'text';
+                valueInput.placeholder = 'Value';
+                valueInput.className = 'param-value';
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-danger btn-small';
+                removeBtn.textContent = 'Remove';
+                removeBtn.onclick = function() { removeKeyValue(this, 'queryParams'); };
+                
+                item.appendChild(keyInput);
+                item.appendChild(valueInput);
+                item.appendChild(removeBtn);
+                queryParamsContainer.appendChild(item);
+                
+                // Attach listeners to new inputs
+                attachQueryParamListeners();
+            } catch (e) {
+                // Invalid URL format, ignore
+                console.debug('Could not parse URL:', e);
+            }
+        }
+
+        // Listen to URL changes (including paste) to update query params display
+        urlInput.addEventListener('input', function() {
+            extractQueryParamsFromURL(this.value);
+        });
+        
+        // Also handle paste event explicitly for better reliability
+        urlInput.addEventListener('paste', function() {
+            // Use setTimeout to ensure pasted content is in the input field
+            setTimeout(() => {
+                extractQueryParamsFromURL(this.value);
+            }, 0);
+        });
 
         function addKeyValue(containerId) {
             const container = document.getElementById(containerId);
@@ -443,12 +711,25 @@
                 <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, '${containerId}')">Remove</button>
             `;
             container.appendChild(item);
+            
+            // Attach listeners if it's query params
+            if (containerId === 'queryParams') {
+                const inputs = item.querySelectorAll('.param-key, .param-value');
+                inputs.forEach(input => {
+                    input.addEventListener('input', updateURLWithQueryParams);
+                    input.addEventListener('change', updateURLWithQueryParams);
+                });
+            }
         }
 
         function removeKeyValue(button, containerId) {
             const container = document.getElementById(containerId);
             if (container.children.length > 1) {
                 button.parentElement.remove();
+                // Update URL if query params were removed
+                if (containerId === 'queryParams') {
+                    updateURLWithQueryParams();
+                }
             }
         }
 
@@ -473,8 +754,14 @@
                 </div>
             `;
             
+            // Reattach listeners to query params
+            attachQueryParamListeners();
+            
             methodSelect.dispatchEvent(new Event('change'));
         }
+
+        // Initialize listeners on page load
+        attachQueryParamListeners();
 
         function getStatusClass(status) {
             if (status >= 200 && status < 300) return 'status-2xx';
@@ -497,6 +784,61 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+        function parseContentDisposition(contentDisposition) {
+            if (!contentDisposition) return null;
+            
+            const result = {
+                type: 'inline',
+                filename: null
+            };
+
+            // Check if it's an attachment
+            if (contentDisposition.includes('attachment')) {
+                result.type = 'attachment';
+            }
+
+            // Extract filename
+            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            if (filenameMatch) {
+                let filename = filenameMatch[1];
+                // Remove quotes
+                filename = filename.replace(/^["']|["']$/g, '');
+                // Handle UTF-8 encoded filenames (filename*=UTF-8''...)
+                const utf8Match = contentDisposition.match(/filename\*=UTF-8''(.+)/);
+                if (utf8Match) {
+                    try {
+                        filename = decodeURIComponent(utf8Match[1]);
+                    } catch (e) {
+                        // Fallback to regular filename
+                    }
+                }
+                result.filename = filename;
+            }
+
+            return result;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function isTextContentType(contentType) {
+            if (!contentType) return true;
+            const textTypes = [
+                'text/',
+                'application/json',
+                'application/xml',
+                'application/javascript',
+                'application/x-javascript',
+                'application/x-www-form-urlencoded'
+            ];
+            return textTypes.some(type => contentType.toLowerCase().includes(type));
         }
 
         apiForm.addEventListener('submit', async function(e) {
@@ -551,6 +893,8 @@
             statusText.textContent = '';
             statusBadge.textContent = '';
             statusTextDescription.textContent = '';
+            attachmentContainer.style.display = 'none';
+            attachmentInfo.innerHTML = '';
 
             try {
                 const fetchOptions = {
@@ -565,11 +909,15 @@
                 const response = await fetch(url, fetchOptions);
                 const status = response.status;
                 
-                // Get response text
-                let responseText = await response.text();
+                // Get content type and content disposition (reading headers doesn't consume body)
+                const contentType = response.headers.get('content-type') || '';
+                const contentDisposition = response.headers.get('content-disposition') || '';
+                const contentDispositionInfo = parseContentDisposition(contentDisposition);
+                const isAttachment = contentDispositionInfo && contentDispositionInfo.type === 'attachment';
+                const isTextContent = isTextContentType(contentType);
                 
-                // Try to format as JSON if possible
-                responseText = formatJSON(responseText);
+                // Determine if we should treat as binary
+                const shouldHandleAsBinary = isAttachment || !isTextContent;
 
                 // Display status code
                 statusText.textContent = `Status Code:`;
@@ -598,15 +946,92 @@
                     });
                 }
 
-                // Display response body
-                responseBody.style.color = '#d4d4d4';
-                responseBody.style.fontStyle = 'normal';
-                if (responseText) {
-                    responseBody.textContent = responseText;
+                // Handle attachment or binary content
+                if (shouldHandleAsBinary) {
+                    // Get response as blob
+                    const blob = await response.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const fileSize = blob.size;
+                    
+                    // Determine filename
+                    let filename = 'download';
+                    if (contentDispositionInfo?.filename) {
+                        filename = contentDispositionInfo.filename;
+                    } else if (contentType) {
+                        // Try to extract extension from content type
+                        const mimeParts = contentType.split('/');
+                        if (mimeParts.length > 1) {
+                            const subtype = mimeParts[1].split(';')[0].trim();
+                            // Map common MIME types to extensions
+                            const extensionMap = {
+                                'pdf': 'pdf',
+                                'png': 'png',
+                                'jpeg': 'jpg',
+                                'jpg': 'jpg',
+                                'gif': 'gif',
+                                'zip': 'zip',
+                                'json': 'json',
+                                'xml': 'xml',
+                                'csv': 'csv',
+                                'octet-stream': 'bin'
+                            };
+                            const ext = extensionMap[subtype] || subtype;
+                            filename = `download.${ext}`;
+                        }
+                    }
+
+                    // Display attachment info
+                    attachmentContainer.style.display = 'block';
+                    const attachmentTitle = isAttachment ? '📎 File Attachment Detected' : '📦 Binary Content Detected';
+                    attachmentInfo.innerHTML = `
+                        <div class="attachment-info">
+                            <div class="attachment-info-title">
+                                <span>${attachmentTitle}</span>
+                            </div>
+                            <div class="attachment-details">
+                                <div class="attachment-detail-item">
+                                    <span class="attachment-detail-label">Filename:</span>
+                                    <span class="attachment-detail-value">${escapeHtml(filename)}</span>
+                                </div>
+                                <div class="attachment-detail-item">
+                                    <span class="attachment-detail-label">Content Type:</span>
+                                    <span class="attachment-detail-value">${escapeHtml(contentType || 'unknown')}</span>
+                                </div>
+                                <div class="attachment-detail-item">
+                                    <span class="attachment-detail-label">Size:</span>
+                                    <span class="attachment-detail-value">${formatFileSize(fileSize)}</span>
+                                </div>
+                            </div>
+                            <a href="${blobUrl}" download="${escapeHtml(filename)}" class="download-link">
+                                ⬇️ Download File
+                            </a>
+                        </div>
+                    `;
+
+                    // Display binary notice in body
+                    responseBody.innerHTML = `
+                        <div class="binary-notice">
+                            This response contains binary data (${formatFileSize(fileSize)}). 
+                            Use the download button above to save the file.
+                        </div>
+                    `;
                 } else {
-                    responseBody.textContent = '(empty response body)';
-                    responseBody.style.color = '#999';
-                    responseBody.style.fontStyle = 'italic';
+                    // Handle text response
+                    let responseText = await response.text();
+                    
+                    // Try to format as JSON if possible
+                    responseText = formatJSON(responseText);
+
+                    // Display response body
+                    responseBody.style.color = '#d4d4d4';
+                    responseBody.style.fontStyle = 'normal';
+                    if (responseText) {
+                        responseBody.textContent = responseText;
+                    } else {
+                        responseBody.textContent = '(empty response body)';
+                        responseBody.style.color = '#999';
+                        responseBody.style.fontStyle = 'italic';
+                    }
                 }
             } catch (error) {
                 statusText.textContent = 'Error';
