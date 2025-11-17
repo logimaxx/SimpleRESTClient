@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REST API Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        input[type="text"],
+        input[type="url"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="url"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .key-value-pairs {
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+
+        .key-value-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .key-value-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .key-value-item input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .response-section {
+            margin-top: 30px;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 30px;
+        }
+
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .response-container {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .response-container:last-child {
+            margin-bottom: 0;
+        }
+
+        .response-container-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .response-container-content {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .response-headers-list {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .header-item {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .header-item:last-child {
+            border-bottom: none;
+        }
+
+        .response-header-key {
+            font-weight: 600;
+            color: #667eea;
+            min-width: 200px;
+            margin-right: 15px;
+        }
+
+        .response-header-value {
+            color: #333;
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-2xx {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-3xx {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .status-4xx {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status-5xx {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 REST API Client</h1>
+            <p>Test your APIs with ease</p>
+        </div>
+
+        <div class="content">
+            <form id="apiForm">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 0 0 150px;">
+                        <label for="method">Method</label>
+                        <select id="method" name="method">
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="HEAD">HEAD</option>
+                            <option value="OPTIONS">OPTIONS</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="url">URL</label>
+                        <input type="url" id="url" name="url" placeholder="https://api.example.com/endpoint" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Query Parameters</label>
+                    <div class="key-value-pairs" id="queryParams">
+                        <div class="key-value-item">
+                            <input type="text" placeholder="Key" class="param-key">
+                            <input type="text" placeholder="Value" class="param-value">
+                            <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'queryParams')">Remove</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="addKeyValue('queryParams')" style="margin-top: 10px;">Add Parameter</button>
+                </div>
+
+                <div class="form-group">
+                    <label>Headers</label>
+                    <div class="key-value-pairs" id="headers">
+                        <div class="key-value-item">
+                            <input type="text" placeholder="Header name" class="header-key">
+                            <input type="text" placeholder="Header value" class="header-value">
+                            <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'headers')">Remove</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="addKeyValue('headers')" style="margin-top: 10px;">Add Header</button>
+                </div>
+
+                <div class="form-group" id="bodyGroup">
+                    <label for="body">Body</label>
+                    <textarea id="body" name="body" placeholder='{"key": "value"}'></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Send Request</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+                </div>
+            </form>
+
+            <div class="response-section" id="responseSection" style="display: none;">
+                <div class="response-header">
+                    <h2>Response</h2>
+                </div>
+                
+                <div class="response-container">
+                    <div class="response-container-title">
+                        <span>📊 Status Code</span>
+                    </div>
+                    <div class="status-container">
+                        <div class="status-info">
+                            <span id="statusText"></span>
+                            <span id="statusBadge" class="status-badge"></span>
+                        </div>
+                        <span id="statusTextDescription" style="color: #666;"></span>
+                    </div>
+                </div>
+
+                <div class="response-container">
+                    <div class="response-container-title">
+                        <span>📋 Response Headers</span>
+                    </div>
+                    <div class="response-headers-list" id="responseHeaders"></div>
+                </div>
+
+                <div class="response-container">
+                    <div class="response-container-title">
+                        <span>📦 Response Body</span>
+                    </div>
+                    <div class="response-container-content" id="responseBody"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const methodSelect = document.getElementById('method');
+        const bodyGroup = document.getElementById('bodyGroup');
+        const apiForm = document.getElementById('apiForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const responseSection = document.getElementById('responseSection');
+        const responseBody = document.getElementById('responseBody');
+        const responseHeaders = document.getElementById('responseHeaders');
+        const statusText = document.getElementById('statusText');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusTextDescription = document.getElementById('statusTextDescription');
+
+        // Show/hide body field based on method
+        methodSelect.addEventListener('change', function() {
+            const method = this.value;
+            if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+                bodyGroup.style.display = 'none';
+            } else {
+                bodyGroup.style.display = 'block';
+            }
+        });
+
+        // Initialize body visibility
+        methodSelect.dispatchEvent(new Event('change'));
+
+        function addKeyValue(containerId) {
+            const container = document.getElementById(containerId);
+            const item = document.createElement('div');
+            item.className = 'key-value-item';
+            
+            const keyClass = containerId === 'queryParams' ? 'param-key' : 'header-key';
+            const valueClass = containerId === 'queryParams' ? 'param-value' : 'header-value';
+            
+            item.innerHTML = `
+                <input type="text" placeholder="${containerId === 'queryParams' ? 'Key' : 'Header name'}" class="${keyClass}">
+                <input type="text" placeholder="${containerId === 'queryParams' ? 'Value' : 'Header value'}" class="${valueClass}">
+                <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, '${containerId}')">Remove</button>
+            `;
+            container.appendChild(item);
+        }
+
+        function removeKeyValue(button, containerId) {
+            const container = document.getElementById(containerId);
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            }
+        }
+
+        function clearForm() {
+            apiForm.reset();
+            responseSection.style.display = 'none';
+            
+            // Reset query params and headers to single empty row
+            document.getElementById('queryParams').innerHTML = `
+                <div class="key-value-item">
+                    <input type="text" placeholder="Key" class="param-key">
+                    <input type="text" placeholder="Value" class="param-value">
+                    <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'queryParams')">Remove</button>
+                </div>
+            `;
+            
+            document.getElementById('headers').innerHTML = `
+                <div class="key-value-item">
+                    <input type="text" placeholder="Header name" class="header-key">
+                    <input type="text" placeholder="Header value" class="header-value">
+                    <button type="button" class="btn btn-danger btn-small" onclick="removeKeyValue(this, 'headers')">Remove</button>
+                </div>
+            `;
+            
+            methodSelect.dispatchEvent(new Event('change'));
+        }
+
+        function getStatusClass(status) {
+            if (status >= 200 && status < 300) return 'status-2xx';
+            if (status >= 300 && status < 400) return 'status-3xx';
+            if (status >= 400 && status < 500) return 'status-4xx';
+            if (status >= 500) return 'status-5xx';
+            return '';
+        }
+
+        function formatJSON(str) {
+            try {
+                const obj = JSON.parse(str);
+                return JSON.stringify(obj, null, 2);
+            } catch (e) {
+                return str;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        apiForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const method = methodSelect.value;
+            let url = document.getElementById('url').value;
+            const body = document.getElementById('body').value;
+
+            // Build query parameters
+            const queryParams = {};
+            document.querySelectorAll('#queryParams .key-value-item').forEach(item => {
+                const key = item.querySelector('.param-key').value.trim();
+                const value = item.querySelector('.param-value').value.trim();
+                if (key) {
+                    queryParams[key] = value;
+                }
+            });
+
+            // Add query string to URL
+            const queryString = new URLSearchParams(queryParams).toString();
+            if (queryString) {
+                url += (url.includes('?') ? '&' : '?') + queryString;
+            }
+
+            // Build headers
+            const headers = {};
+            document.querySelectorAll('#headers .key-value-item').forEach(item => {
+                const key = item.querySelector('.header-key').value.trim();
+                const value = item.querySelector('.header-value').value.trim();
+                if (key) {
+                    headers[key] = value;
+                }
+            });
+
+            // Set Content-Type if body is provided and not already set
+            if (body && !headers['Content-Type'] && !headers['content-type']) {
+                try {
+                    JSON.parse(body);
+                    headers['Content-Type'] = 'application/json';
+                } catch (e) {
+                    headers['Content-Type'] = 'text/plain';
+                }
+            }
+
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Sending... <span class="loading"></span>';
+            responseSection.style.display = 'block';
+            responseBody.textContent = 'Loading...';
+            responseHeaders.innerHTML = '';
+            statusText.textContent = '';
+            statusBadge.textContent = '';
+            statusTextDescription.textContent = '';
+
+            try {
+                const fetchOptions = {
+                    method: method,
+                    headers: headers
+                };
+
+                if (body && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+                    fetchOptions.body = body;
+                }
+
+                const response = await fetch(url, fetchOptions);
+                const status = response.status;
+                
+                // Get response text
+                let responseText = await response.text();
+                
+                // Try to format as JSON if possible
+                responseText = formatJSON(responseText);
+
+                // Display status code
+                statusText.textContent = `Status Code:`;
+                statusBadge.textContent = status;
+                statusBadge.className = `status-badge ${getStatusClass(status)}`;
+                statusTextDescription.textContent = response.statusText || '';
+
+                // Display response headers
+                responseHeaders.innerHTML = '';
+                const headerEntries = [];
+                response.headers.forEach((value, key) => {
+                    headerEntries.push({ key, value });
+                });
+
+                if (headerEntries.length === 0) {
+                    responseHeaders.innerHTML = '<div style="color: #999; font-style: italic;">No headers received</div>';
+                } else {
+                    headerEntries.forEach(header => {
+                        const headerItem = document.createElement('div');
+                        headerItem.className = 'header-item';
+                        headerItem.innerHTML = `
+                            <div class="response-header-key">${escapeHtml(header.key)}</div>
+                            <div class="response-header-value">${escapeHtml(header.value)}</div>
+                        `;
+                        responseHeaders.appendChild(headerItem);
+                    });
+                }
+
+                // Display response body
+                responseBody.style.color = '#d4d4d4';
+                responseBody.style.fontStyle = 'normal';
+                if (responseText) {
+                    responseBody.textContent = responseText;
+                } else {
+                    responseBody.textContent = '(empty response body)';
+                    responseBody.style.color = '#999';
+                    responseBody.style.fontStyle = 'italic';
+                }
+            } catch (error) {
+                statusText.textContent = 'Error';
+                statusBadge.textContent = 'ERR';
+                statusBadge.className = 'status-badge status-5xx';
+                statusTextDescription.textContent = 'Request failed';
+                responseHeaders.innerHTML = '<div style="color: #dc3545;">No headers available due to error</div>';
+                responseBody.textContent = `Error: ${error.message}\n\n${error.stack || ''}`;
+                responseBody.style.color = '#d4d4d4';
+                responseBody.style.fontStyle = 'normal';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send Request';
+            }
+        });
+    </script>
+</body>
+</html>
